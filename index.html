@@ -574,10 +574,12 @@
     requestAnimationFrame(() => affirm.classList.add("show"));
   }
 
+  let firstTaps = 0;
   function nextAffirm() {
     if (usedAff.length >= AFIRM.length) usedAff = [];
     let i, guard = 0;
-    do { i = Math.floor(Math.random() * AFIRM.length); } while (usedAff.indexOf(i) >= 0 && ++guard < 80);
+    if (firstTaps < 3) { i = firstTaps++; }
+    else do { i = Math.floor(Math.random() * AFIRM.length); } while (usedAff.indexOf(i) >= 0 && ++guard < 80);
     usedAff.push(i);
     lastAff = i;
     showAffirm(AFIRM[i]);

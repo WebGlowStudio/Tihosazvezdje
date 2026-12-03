@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Tiho sazvežđe">
+<meta name="description" content="Tiho nebo za laku noć: zvezde, dah, zahvalnost i maštanje. Bez poena i bez žurbe.">
+<title>Tiho sazvežđe · WebGlow Studio</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --g: #00FF96;
+    --gold: #FAC775;
+    --bg: #050505;
+    --text: #F3EBD8;
+    --mute: #8E8E8E;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: Jost, system-ui, sans-serif;
+  }
+  body { min-height: 100svh; overflow: hidden; }
+  button, textarea, input { font: inherit; }
+  button {
+    cursor: pointer; border: 0; color: inherit;
+    -webkit-user-select: none; user-select: none;
+  }
+  .serif { font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-style: normal; }
+
+  #sky {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse at 50% 0%, #0b1a14 0%, var(--bg) 55%),
+      var(--bg);
+  }
+  #dust, #stars, #thanks-stars, #constel-stars { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  #stars { z-index: 2; pointer-events: none; }
+  .dot {
+    position: absolute; border-radius: 50%; background: #fff;
+    opacity: .55; transform: translate(-50%, -50%);
+    animation: twinkle 4.5s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: .25; }
+    50% { opacity: .7; }
+  }
+  .star {
+    position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    pointer-events: auto; cursor: pointer; background: none; padding: 0;
+    color: var(--gold);
+    filter: drop-shadow(0 0 6px #FAC775) drop-shadow(0 0 14px rgba(0,255,150,.35));
+  }
+  .star svg { width: 22px; height: 22px; display: block; margin: 11px auto; }
+  .star:active svg, .star.pulse svg { animation: pulse .7s ease; }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+  .gstar {
+    position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+    pointer-events: auto; cursor: pointer; background: none; padding: 0; color: var(--gold);
+    filter: drop-shadow(0 0 8px #FAC775);
+  }
+  .gstar svg { width: 16px; height: 16px; display: block; margin: 10px auto; }
+
+  #lines {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 2; pointer-events: none;
+  }
+  #lines line {
+    stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round;
+    opacity: 0; transition: opacity 1.4s ease;
+  }
+  #lines.shown line { opacity: .85; }
+
+  #intro, #app { position: fixed; inset: 0; z-index: 4; }
+  #intro {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: calc(24px + var(--safe-t)) 24px calc(28px + var(--safe-b));
+    background: radial-gradient(ellipse at 50% 40%, #0c1f18 0%, #050505f2 62%);
+  }
+  #intro h1 {
+    font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-style: normal;
+    font-size: clamp(1.85rem, 8vw, 2.6rem); margin: 0 0 12px;
+    color: var(--g); text-shadow: 0 0 18px rgba(0,255,150,.45);
+    letter-spacing: .02em;
+  }
+  #intro p.lead {
+    max-width: 20rem; margin: 0 0 28px; color: var(--mute);
+    font-size: 1rem; line-height: 1.5;
+  }
+  #enter {
+    background: var(--g); color: #04241A; font-weight: 600;
+    padding: 14px 32px; border-radius: 999px; font-size: 1.05rem;
+    box-shadow: 0 0 18px rgba(0,255,150,.45);
+  }
+  #enter:active { transform: scale(.97); }
+  .credit { margin-top: 36px; font-size: .75rem; color: #666; }
+  .credit a { color: #00C878; text-decoration: none; }
+
+  #app { display: none; z-index: 3; pointer-events: none; }
+  #app.on { display: block; }
+  .chrome {
+    pointer-events: auto;
+    transition: opacity 1.6s ease, filter 1.6s ease;
+  }
+  body.dim .chrome { opacity: 0; pointer-events: none; }
+  body.dim #dust .dot { opacity: .2; animation: none; }
+  body.dim #lines { opacity: .45; }
+  body.dim .star { filter: drop-shadow(0 0 4px rgba(250,199,117,.4)); }
+
+  #affirm {
+    position: fixed; left: 16px; right: 16px; top: calc(18px + var(--safe-t));
+    z-index: 5; text-align: center; min-height: 4.5em;
+    font-family: "Playfair Display", Georgia, serif; font-weight: 500; font-style: normal;
+    font-size: clamp(1.15rem, 4.6vw, 1.55rem); line-height: 1.4;
+    color: var(--text); text-shadow: 0 1px 12px #050505;
+    opacity: 0; transition: opacity .9s ease;
+    pointer-events: none;
+  }
+  #affirm.show { opacity: 1; }
+
+  #constel {
+    position: fixed; left: 16px; right: 16px;
+    bottom: calc(92px + var(--safe-b));
+    z-index: 5; text-align: center; pointer-events: none;
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  #constel.show { opacity: 1; }
+  #constel h2 {
+    font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-style: normal;
+    font-size: clamp(1.15rem, 4.4vw, 1.45rem); margin: 0 0 6px; color: var(--gold);
+    text-shadow: 0 0 10px rgba(250,199,117,.35);
+  }
+  #constel p { margin: 0 auto; max-width: 22rem; color: #cfc6b0; font-size: .95rem; line-height: 1.45; }
+
+  #dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+    display: flex; justify-content: center; gap: 8px;
+    padding: 10px 12px calc(14px + var(--safe-b));
+  }
+  #dock button {
+    flex: 1; max-width: 9.5rem;
+    background: #0c0c0c; color: var(--gold);
+    border: 1px solid #2a2418; border-radius: 999px;
+    padding: 11px 8px; font-size: .9rem; font-weight: 500;
+  }
+  #dock button:active { border-color: var(--g); color: var(--g); }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 8; display: none;
+    pointer-events: auto;
+    background: #050505e6;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: calc(24px + var(--safe-t)) 22px calc(22px + var(--safe-b));
+    text-align: center;
+  }
+  .overlay.on { display: flex; }
+  .overlay .close, .ghost {
+    background: transparent; color: var(--mute);
+    border: 1px solid #333; border-radius: 999px;
+    padding: 10px 20px; margin-top: 22px; font-size: .95rem;
+  }
+  .ghost { color: var(--gold); border-color: #3a3220; margin-top: 14px; }
+
+  .orb {
+    width: min(46vw, 200px); aspect-ratio: 1; border-radius: 50%;
+    border: 2px solid var(--g);
+    box-shadow: 0 0 28px rgba(0,255,150,.35), inset 0 0 24px rgba(250,199,117,.18);
+    background: radial-gradient(circle at 40% 35%, #1a3a2c, #050505 70%);
+    animation: breath 10s ease-in-out infinite;
+  }
+  @keyframes breath {
+    0%, 100% { transform: scale(.72); box-shadow: 0 0 12px rgba(0,255,150,.2), inset 0 0 16px rgba(250,199,117,.1); }
+    40% { transform: scale(1); box-shadow: 0 0 36px rgba(0,255,150,.5), inset 0 0 28px rgba(250,199,117,.25); }
+  }
+  #blabel {
+    font-family: "Playfair Display", Georgia, serif; font-weight: 600; font-style: normal;
+    font-size: 1.8rem; margin: 22px 0 6px; color: var(--g);
+    min-height: 1.2em;
+  }
+  .hint { color: var(--mute); font-size: .9rem; margin: 0; }
+
+  #dtext {
+    font-family: "Playfair Display", Georgia, serif; font-weight: 500; font-style: normal;
+    font-size: clamp(1.15rem, 4.8vw, 1.6rem); line-height: 1.45;
+    max-width: 22rem; margin: 0 0 8px; min-height: 5.5em;
+    opacity: 0; transition: opacity 1s ease;
+  }
+  #dtext.show { opacity: 1; }
+
+  .card-scene { width: min(100%, 320px); perspective: 900px; }
+  .card {
+    position: relative; width: 100%; min-height: 260px;
+    transform-style: preserve-3d; transition: transform 0.8s ease;
+  }
+  .card.flip { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 18px; padding: 22px 20px 18px;
+    background: linear-gradient(160deg, #ffe3a8, #e0a84a 45%, #b8862f);
+    color: #2a1c08; box-shadow: 0 10px 40px #000a, 0 0 0 1px #ffd984 inset;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .face.back { transform: rotateY(180deg); justify-content: flex-start; }
+  .face h2 {
+    font-family: "Playfair Display", Georgia, serif; font-weight: 700; font-style: normal;
+    font-size: 1.45rem; margin: 0 0 8px;
+  }
+  .face p { margin: 0; font-size: .95rem; line-height: 1.4; }
+  #thanks-form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  #thanks-form label { font-size: .9rem; text-align: left; width: 100%; }
+  #thanks-form textarea {
+    width: 100%; min-height: 5.5rem; resize: none; border: 0; border-radius: 12px;
+    padding: 10px 12px; font-size: 16px; background: #fff8e8; color: #2a1c08;
+  }
+  #save-star {
+    background: #04241A; color: var(--g); font-weight: 600;
+    border-radius: 999px; padding: 11px 16px; width: 100%;
+  }
+  #thanks-note { font-size: .9rem; margin-top: 10px; color: #143; display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dot, .orb, .star svg { animation: none !important; }
+    .card, #affirm, #constel, #dtext, .chrome, #lines line { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="dust"></div>
+<svg id="lines" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="thanks-stars"></div>
+<div id="constel-stars"></div>
+<div id="stars"></div>
+
+<section id="intro">
+  <h1>Tiho sazvežđe</h1>
+  <p class="lead">Zvezde, dah, zahvalnost i malo maštanja. Bez poena, bez žurbe.</p>
+  <button type="button" id="enter">Dodirni nebo</button>
+  <p class="credit">Napravio WebGlow Studio</p>
+</section>
+
+<div id="app">
+  <p id="affirm" class="chrome"></p>
+  <div id="constel" class="chrome">
+    <h2 id="cn"></h2>
+    <p id="cs"></p>
+  </div>
+  <nav id="dock" class="chrome">
+    <button type="button" data-open="breath">Dah</button>
+    <button type="button" data-open="thanks">Zahvalnost</button>
+    <button type="button" data-open="dream">Maštanje</button>
+  </nav>
+</div>
+
+<div id="breath" class="overlay" hidden>
+  <div class="orb" aria-hidden="true"></div>
+  <p id="blabel">Udah</p>
+  <p class="hint">Prati krug. Nema brojanja.</p>
+  <button type="button" class="close" data-close="breath">Nazad na nebo</button>
+</div>
+
+<div id="dream" class="overlay" hidden>
+  <p id="dtext"></p>
+  <button type="button" class="ghost" id="dream-next">Još jedno</button>
+  <button type="button" class="close" data-close="dream">Nazad na nebo</button>
+</div>
+
+<div id="thanks" class="overlay" hidden>
+  <div class="card-scene">
+    <div class="card" id="tcard">
+      <div class="face front" id="tfront">
+        <h2>Karta zahvalnosti</h2>
+        <p>Dodirni da je okreneš</p>
+      </div>
+      <div class="face back">
+        <h2>Zahvalna sam</h2>
+        <form id="thanks-form">
+          <label for="tinput">Na šta si večeras zahvalna?</label>
+          <textarea id="tinput" maxlength="140" placeholder="Jedna sitnica je dovoljna…"></textarea>
+          <button type="submit" id="save-star">Sačuvaj kao zvezdu</button>
+        </form>
+        <p id="thanks-note">Tvoja zvezda je na nebu.</p>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="close" data-close="thanks">Nazad na nebo</button>
+</div>
+
+<script>
+(function () {
+  const STAR_SVG = '<svg viewBox="0 0 50 50" aria-hidden="true"><polygon points="25,2 31,18 48,18 34,29 39,46 25,36 11,46 16,29 2,18 19,18" fill="currentColor"/></svg>';
+
+  const AFIRM = [
+    "Ovde sam, sada, i u ovom trenutku je sve u redu.",
+    "Sa svakim izdahom otpuštam napetost.",
+    "Dozvoljavam sebi da usporim.",
+    "Moj unutrašnji mir je moje najdragocenije mesto.",
+    "Dišem polako i sve u meni se smiruje.",
+    "Puštam ono što ne mogu da kontrolišem.",
+    "U meni postoji tiho mesto kojem uvek mogu da se vratim.",
+    "Ne moram sve odmah. Dovoljno je da sam ovde sa svojim dahom.",
+    "Mir je moj izbor i mogu da ga biram iznova.",
+    "Dozvoljavam mislima da prolaze kao oblaci, a ja ostajem mirna.",
+    "Dovoljno je što radim koliko mogu, i to je u redu.",
+    "Sve ide svojim tokom, a ja mu verujem.",
+    "Srce mi je mirno, a misli sve bistrije.",
+    "Sigurna sam u svom telu i u ovom trenutku.",
+    "Odmor je deo mog napretka, i dajem ga sebi bez griže savesti.",
+    "Dajem sebi dovoljno sna, vode i nežnosti.",
+    "Moje telo je moj dom, i brinem o njemu s ljubavlju.",
+    "Zahvalna sam svom telu za sve što je danas nosilo.",
+    "Smem da se odmorim, a da ne odustanem.",
+    "Zahvalna sam za ovaj dan i za ženu koja jesam.",
+    "Danas biram sebe, nežno i hrabro.",
+    "Večeras puštam dan da ode, bez prepravki.",
+    "Moja svetlost je tu i kad zatvorim oči.",
+    "Zaslužujem miran san.",
+    "Telo sme da oteža, a ja smem da spustim ramena.",
+    "Ništa ne moram da rešavam večeras.",
+    "Disanje me vraća kući, u ovo telo.",
+    "Mekana sam prema sebi, baš sad.",
+    "Noć me čuva dok odlažem brige.",
+    "Dovoljna sam, čak i kad ništa ne radim.",
+    "Misli mogu da sačekaju jutro.",
+    "Toplo mi je i bezbedno, ovde gde jesam.",
+    "Jedan spor dah je dovoljan početak.",
+    "Puštam vilicu, čelo i sav napor dana.",
+    "Volim sebe i ovako, umornu i tihu.",
+    "San dolazi kad ga ne jurim.",
+    "Večeras biram mekoću umesto žurbe.",
+    "Hvala ovom danu. Može da se završi.",
+    "Pod ovim nebom smem da odmorim.",
+    "Moje oči smeju da se zatvore.",
+    "Udišem mir, izdišem dan.",
+    "Nije kasno za nežnost prema sebi.",
+    "Sve što je važno ostaje. Ostalo puštam.",
+    "Krevet me prima baš ovakvu.",
+    "Tišina mi je prijateljica.",
+    "Spuštam tempo, bez izvinjenja.",
+    "Moja vrednost ne zavisi od današnjeg spiska.",
+    "Malo po malo, telo se smiruje.",
+    "Noć ne traži ništa od mene.",
+    "Smirena sam, čak i ako san još čeka.",
+    "Svaka zvezda podseća me da mogu polako.",
+    "Otpuštam žurbu i reči još samo to.",
+    "Imamo celu noć. Nema trke.",
+    "Dišem, i to je već dovoljno.",
+    "Srce kuca ravnomerno, ja slušam.",
+    "Pokrivam se mirom kao jorganom.",
+    "Sutra može da sačeka. Večeras sam ovde.",
+    "Nežna sam prema umoru. On nije greška.",
+    "Svaki izdah je malo puštanje.",
+    "Zaslužujem tišinu, bez zasluga.",
+    "Moja noć sme da bude spora.",
+    "Osluškujem dah, ne brige.",
+    "Svetlo u meni ne mora večeras da sija jako.",
+    "Puštam ramena da padnu daleko od ušiju.",
+    "Hvala, telo, što me nosiš i sad, u tišini.",
+    "Ako misli dođu, samo ih pozdravljam i puštam.",
+    "Bezbedna sam u svom krevetu i u svom ritmu.",
+    "Biram jednu lepu misao, pa je ostavljam da odzvanja.",
+    "Noć je široka. Ima mesta i za moj odmor.",
+    "Ne moram da uspavam misli. Mogu samo da ih usporim.",
+    "Mekani san počinje već ovim dahom.",
+    "Ja sam na svojoj strani, i dok spavam.",
+    "Večeras ne popravljam ništa. Samo odmaram.",
+    "Mirno završavam dan, bez ocene.",
+    "Tople ruke, topao krevet, dovoljno je.",
+    "Zvezde gore ne žure. Ni ja ne moram.",
+    "Moja jedina obaveza večeras je da budem nežna prema sebi.",
+    "Udah. Izdah. I opet, polako.",
+    "Sve što nisam stigla sme da sačeka.",
+    "Laka noć počinje već sad, u meni.",
+    "Pun, dubok dah vraća mi mekoću.",
+    "Slušam svoje telo i poštujem što traži odmor.",
+    "Moje telo ima mudrost da se obnovi kroz san.",
+    "Dovoljna sam, vredna sam, i smem da spavam.",
+    "Večeras pažnju poklanjam miru.",
+    "Verujem svom ritmu, čak i kad je spor.",
+    "Sa ljubavlju se predajem noći.",
+    "Jutro će doći samo. Ja smem da pustim.",
+    "U meni je tiho nebo, i mogu da se u njega vratim.",
+    "Hvala sebi što sam danas izdržala, i što sad stajem.",
+    "Smem da budem mekana, bez dokazivanja.",
+    "Ništa glasno večeras. Samo dah.",
+    "Mirno je u grudima, i to je dovoljna vest.",
+    "Ova noć pripada meni, bez spiska.",
+    "Lagano spuštam dan sa ramena.",
+    "Zaslužujem da me noć primi ovakvu kakva jesam."
+  ];
+
+  const CONS = [
+    { n: "Velika sova", s: "Oči još budne, a srce već spava.", p: [[.5,.18],[.32,.34],[.68,.34],[.28,.55],[.72,.55],[.5,.7]], l: [[0,1],[0,2],[1,3],[2,4],[3,5],[4,5],[1,2]] },
+    { n: "Mali nes", s: "Pola sna, pola žurbe, a ipak si cela.", p: [[.3,.4],[.5,.28],[.7,.42],[.62,.62],[.38,.62]], l: [[0,1],[1,2],[2,3],[3,4],[4,0]] },
+    { n: "Kafa koja neće da stane", s: "Šoljice su se ređale, a zvezde i dalje broje ovce.", p: [[.45,.22],[.55,.22],[.7,.4],[.55,.62],[.45,.62],[.3,.4],[.5,.78]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[3,6]] },
+    { n: "Put od jorgana", s: "Najkraći put kući je do jastuka.", p: [[.16,.72],[.3,.58],[.46,.52],[.62,.4],[.8,.28]], l: [[0,1],[1,2],[2,3],[3,4]] },
+    { n: "Lav koji zeva", s: "Čak i kralj neba ide na spavanje.", p: [[.22,.42],[.4,.3],[.58,.3],[.78,.44],[.5,.52],[.4,.7],[.62,.7]], l: [[0,1],[1,2],[2,3],[1,4],[2,4],[4,5],[4,6]] },
+    { n: "Mekani mesec", s: "Ne moraš da sijaš punom snagom.", p: [[.38,.28],[.28,.48],[.4,.7],[.62,.72],[.74,.5],[.66,.3]], l: [[0,1],[1,2],[2,3],[3,4],[4,5]] },
+    { n: "Tri čarape", s: "Jedna je uvek nestala, a ti si i dalje cela.", p: [[.28,.35],[.28,.62],[.5,.3],[.5,.64],[.72,.34],[.72,.66]], l: [[0,1],[2,3],[4,5]] },
+    { n: "Jastuk-lutača", s: "Našao je tvoje rame i neće da ode.", p: [[.3,.48],[.42,.32],[.62,.3],[.74,.48],[.64,.64],[.4,.64]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]] },
+    { n: "Kaplja meda", s: "Slatko, sporo, baš dovoljno.", p: [[.5,.2],[.5,.4],[.5,.58],[.42,.72],[.58,.76]], l: [[0,1],[1,2],[2,3],[2,4]] },
+    { n: "Lenja kometa", s: "Kasni namerno. Ti smeš isto.", p: [[.18,.3],[.34,.4],[.5,.5],[.66,.6],[.82,.7]], l: [[0,1],[1,2],[2,3],[3,4]] },
+    { n: "Čaj od nane", s: "Topli gutljaj za sve što te je danas držalo.", p: [[.42,.26],[.58,.26],[.7,.48],[.5,.7],[.3,.48],[.5,.48]], l: [[0,1],[1,2],[2,3],[3,4],[4,0],[5,3]] },
+    { n: "Sova u papučama", s: "Mudrost je i znati kad se leže.", p: [[.5,.2],[.34,.38],[.66,.38],[.26,.6],[.74,.6],[.4,.78],[.6,.78]], l: [[0,1],[0,2],[1,3],[2,4],[3,5],[4,6]] },
+    { n: "Mali jastuk", s: "Mali, a nosi celu noć.", p: [[.32,.46],[.5,.34],[.68,.46],[.6,.62],[.4,.62]], l: [[0,1],[1,2],[2,3],[3,4],[4,0]] },
+    { n: "Zvezda koja drema", s: "Treperi tek toliko da te podseti: može polako.", p: [[.5,.3],[.4,.5],[.6,.5],[.5,.68]], l: [[0,1],[0,2],[1,3],[2,3]] },
+    { n: "Mačka na grudima", s: "Teška i mekana, kao privilegija.", p: [[.26,.5],[.4,.38],[.58,.36],[.74,.5],[.6,.62],[.4,.64],[.8,.36]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[2,6]] },
+    { n: "Oblak-ćebence", s: "Prekrio nebo, pa i tebe.", p: [[.22,.44],[.34,.32],[.5,.3],[.66,.34],[.8,.46],[.7,.58],[.48,.62],[.3,.56]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]] },
+    { n: "Uspavana kafa", s: "I ona je večeras rekla dosta.", p: [[.4,.28],[.6,.28],[.7,.48],[.6,.68],[.4,.68],[.3,.48]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]] },
+    { n: "Zevajući rak", s: "Ide unazad, pravo u san.", p: [[.24,.4],[.4,.32],[.58,.38],[.7,.52],[.58,.66],[.4,.7],[.28,.58]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
+    { n: "Vila od ćebeta", s: "Čuva te bez buke i bez zahteva.", p: [[.5,.2],[.36,.4],[.64,.4],[.28,.62],[.72,.62],[.5,.78]], l: [[0,1],[0,2],[1,3],[2,4],[3,5],[4,5]] },
+    { n: "Šolja koja se hladi", s: "Dan se smiruje u njoj, i u tebi.", p: [[.36,.3],[.64,.3],[.7,.5],[.5,.74],[.3,.5],[.5,.52]], l: [[0,1],[1,2],[2,3],[3,4],[4,0],[2,5],[4,5]] },
+    { n: "Mesec u čarapama", s: "I nebo voli udobno.", p: [[.42,.24],[.3,.44],[.4,.68],[.62,.72],[.74,.5],[.58,.78],[.7,.82]], l: [[0,1],[1,2],[2,3],[3,4],[0,4],[3,5],[4,6]] },
+    { n: "Tiha kiša", s: "Kuca po krovu da ti ne moraš ništa.", p: [[.3,.22],[.38,.4],[.28,.58],[.36,.74],[.62,.24],[.7,.42],[.6,.6],[.68,.78]], l: [[0,1],[1,2],[2,3],[4,5],[5,6],[6,7]] },
+    { n: "Brojač ovaca koje dremaju", s: "One su već zaspale. Ti smeš za njima.", p: [[.2,.5],[.35,.38],[.5,.5],[.65,.38],[.8,.5],[.65,.64],[.5,.52],[.35,.64]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]] },
+    { n: "Zlatni jorgan", s: "Pokriva brige da dišu tiše.", p: [[.2,.4],[.4,.3],[.6,.3],[.8,.4],[.8,.6],[.6,.7],[.4,.7],[.2,.6]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]] },
+    { n: "Noćna maca", s: "Prede umesto briga.", p: [[.28,.48],[.42,.34],[.6,.34],[.74,.48],[.62,.62],[.4,.62],[.8,.3]], l: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[2,6]] },
+    { n: "Most od jastuka", s: "Pređi ga polako, tamo je odmor.", p: [[.16,.62],[.32,.48],[.5,.4],[.68,.48],[.84,.62]], l: [[0,1],[1,2],[2,3],[3,4]] },
+    { n: "Perje na satu", s: "Vreme je mekano, nije strogo.", p: [[.5,.22],[.5,.4],[.5,.58],[.34,.5],[.66,.5],[.28,.7],[.72,.7]], l: [[0,1],[1,2],[1,3],[1,4],[2,5],[2,6]] },
+    { n: "Grozd trešanja sna", s: "Slatke, pa oči teške.", p: [[.5,.28],[.4,.44],[.6,.44],[.32,.6],[.5,.58],[.68,.6],[.44,.74],[.6,.74]], l: [[0,1],[0,2],[1,3],[1,4],[2,4],[2,5],[4,6],[4,7]] },
+    { n: "Prozor pred san", s: "Zatvara dan nežno, bez bangovanja.", p: [[.3,.28],[.7,.28],[.7,.7],[.3,.7],[.5,.5]], l: [[0,1],[1,2],[2,3],[3,0]] },
+    { n: "Put do spavaće", s: "Nije daleko. Samo spusti dan, pa srcu.", p: [[.22,.28],[.3,.42],[.42,.5],[.58,.58],[.72,.7]], l: [[0,1],[1,2],[2,3],[3,4]] }
+  ];
+
+  const MASTA = [
+    "Zamisli da već ležiš, i da je jorgan tačno onoliko teži koliko ti treba.",
+    "Zamisli sobu utopljenu u meko, zlatno svetlo pred san.",
+    "Zamisli da su svi poslovi uredno ostavljeni pred vratima, do jutra.",
+    "Zamisli more noću, tiho, i da tvoj dah ide s talasima.",
+    "Zamisli da ti neko drag prekriva rame i ništa ne pita.",
+    "Zamisli šumu u kojoj lišće jedva šušti, a ti smeš da zatvoriš oči.",
+    "Zamisli da si već odspavala prvi, najslađi sat.",
+    "Zamisli topao čaj i kako ti se dlanovi greju oko šolje.",
+    "Zamisli nebo iznad tvog grada, tiho, i jednu zvezdu samo za tebe.",
+    "Zamisli da tvoje telo tone u dušek kao u oblak.",
+    "Zamisli jutro koje dolazi samo, bez tvoje pomoći.",
+    "Zamisli da sve nerazrešeno stoji u kutiji, zatvoreno do svitanja.",
+    "Zamisli polje, letnju noć, i cvrčke koji te uspavljuju.",
+    "Zamisli da udišeš polako kroz nos, a izdišeš svu žurbu kroz usta.",
+    "Zamisli prozor malo otvoren i svež, hladniji vazduh na obrazu.",
+    "Zamisli da si na čistini, ležiš, i zvezde stoje mirno iznad tebe.",
+    "Zamisli mekane čarape i da više ništa ne mora da bude savršeno.",
+    "Zamisli reku noću, sporu, i da ti misli plove niz nju.",
+    "Zamisli da ti srce kuca kao tihi doboš ispod dlana.",
+    "Zamisli jutarnju svetlost, ali tek kao obećanje, daleko.",
+    "Zamisli da si već bezbedna, i da je to dovoljan razlog za odmor.",
+    "Zamisli knjigu ostavljenu na petoj strani. Priča čeka. Ti ne moraš.",
+    "Zamisli da ti ramena odlaze centimetar po centimetar od ušiju.",
+    "Zamisli zlatnu nit koja te povezuje sa mirnim sutrašnjim danom.",
+    "Zamisli kišu za prozorom, i da ti je u kući toplo.",
+    "Zamisli da šapućeš sebi: smem da spavam.",
+    "Zamisli da je tvoj jedini zadatak večeras da budeš mekana.",
+    "Zamisli stazu od svetlosti do jastuka. Polako po njoj.",
+    "Zamisli da noć drži tvoje brige umesto tebe.",
+    "Zamisli da se osmehuješ u polusnu, samo zato što je mekano i tiho.",
+    "Zamisli tešku, dobru tišinu, kao posle snega.",
+    "Zamisli da ti stopala greje krevet, a misli postaju retke i lake."
+  ];
+
+  const LS = "tihoSazvezdje";
+  const TAP_N = 4;
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const dust = $("dust"), starsEl = $("stars"), lines = $("lines");
+  const thanksStars = $("thanks-stars"), constelStars = $("constel-stars");
+  const affirm = $("affirm"), constel = $("constel"), cn = $("cn"), cs = $("cs");
+  const intro = $("intro"), app = $("app");
+  const tcard = $("tcard"), tinput = $("tinput"), tnote = $("thanks-note");
+  const dtext = $("dtext"), blabel = $("blabel");
+
+  let taps = 0, lastAff = -1, lastCon = -1, lastDream = -1;
+  let idleTimer = null, breathTimer = null, dimmed = false, overlayOpen = false;
+  let usedAff = [];
+
+  function shuffle(a) {
+    const b = a.slice();
+    for (let i = b.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [b[i], b[j]] = [b[j], b[i]];
+    }
+    return b;
+  }
+  function pick(list, last) {
+    if (list.length === 1) return 0;
+    let i;
+    do { i = Math.floor(Math.random() * list.length); } while (i === last);
+    return i;
+  }
+  function loadThanks() {
+    try { return JSON.parse(localStorage.getItem(LS) || "[]"); } catch (e) { return []; }
+  }
+  function saveThanks(arr) {
+    try { localStorage.setItem(LS, JSON.stringify(arr.slice(-40))); } catch (e) {}
+  }
+
+  function placeDust() {
+    dust.innerHTML = "";
+    for (let i = 0; i < 70; i++) {
+      const d = document.createElement("i");
+      d.className = "dot";
+      const s = 1 + Math.random() * 2.2;
+      d.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;animation-delay:${Math.random()*4}s`;
+      dust.appendChild(d);
+    }
+  }
+
+  const TAP_POS = [
+    [.18,.22],[.42,.16],[.68,.2],[.86,.28],
+    [.12,.4],[.3,.36],[.52,.32],[.76,.42],[.9,.5],
+    [.16,.58],[.38,.54],[.58,.5],[.8,.62],
+    [.26,.72],[.48,.68],[.7,.76],[.88,.7],
+    [.36,.26],[.62,.24]
+  ];
+
+  function placeTapStars() {
+    starsEl.innerHTML = "";
+    TAP_POS.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "star";
+      b.style.left = p[0] * 100 + "%";
+      b.style.top = p[1] * 100 + "%";
+      b.innerHTML = STAR_SVG;
+      b.setAttribute("aria-label", "Zvezda");
+      b.addEventListener("click", ev => { ev.stopPropagation(); onStar(b); });
+      starsEl.appendChild(b);
+    });
+  }
+
+  function renderThanksStars() {
+    thanksStars.innerHTML = "";
+    loadThanks().forEach((it, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "gstar chrome";
+      b.style.left = it.x * 100 + "%";
+      b.style.top = it.y * 100 + "%";
+      b.innerHTML = STAR_SVG;
+      b.setAttribute("aria-label", "Zvezda zahvalnosti");
+      b.addEventListener("click", ev => {
+        ev.stopPropagation();
+        showAffirm("Zahvalna sam za: " + it.t);
+        bump();
+      });
+      thanksStars.appendChild(b);
+    });
+  }
+
+  function showAffirm(text) {
+    affirm.classList.remove("show");
+    void affirm.offsetWidth;
+    affirm.textContent = text;
+    requestAnimationFrame(() => affirm.classList.add("show"));
+  }
+
+  function nextAffirm() {
+    if (usedAff.length >= AFIRM.length) usedAff = [];
+    let i, guard = 0;
+    do { i = Math.floor(Math.random() * AFIRM.length); } while (usedAff.indexOf(i) >= 0 && ++guard < 80);
+    usedAff.push(i);
+    lastAff = i;
+    showAffirm(AFIRM[i]);
+  }
+
+  function clearConstel() {
+    lines.innerHTML = "";
+    lines.classList.remove("shown");
+    constelStars.innerHTML = "";
+    constel.classList.remove("show");
+  }
+
+  function showConstel() {
+    const i = pick(CONS, lastCon);
+    lastCon = i;
+    const c = CONS[i];
+    clearConstel();
+    drawConstel(c);
+    cn.textContent = c.n;
+    cs.textContent = c.s;
+    requestAnimationFrame(() => {
+      lines.classList.add("shown");
+      constel.classList.add("show");
+    });
+  }
+
+  function onStar(btn) {
+    if (overlayOpen) return;
+    if (dimmed) return;
+    if (btn) {
+      btn.classList.remove("pulse");
+      void btn.offsetWidth;
+      btn.classList.add("pulse");
+    }
+    nextAffirm();
+    taps++;
+    if (taps % TAP_N === 0) showConstel();
+    bump();
+  }
+
+  function bump() {
+    dimmed = false;
+    document.body.classList.remove("dim");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (overlayOpen) return;
+      dimmed = true;
+      document.body.classList.add("dim");
+    }, 20000);
+  }
+
+  function openOverlay(id) {
+    overlayOpen = true;
+    document.body.classList.remove("dim");
+    dimmed = false;
+    clearTimeout(idleTimer);
+    const el = $(id);
+    el.hidden = false;
+    el.classList.add("on");
+    if (id === "breath") startBreath();
+    if (id === "dream") showDream(true);
+    if (id === "thanks") {
+      tcard.classList.remove("flip");
+      tnote.style.display = "none";
+      tinput.value = "";
+      $("thanks-form").style.display = "";
+    }
+  }
+  function closeOverlay(id) {
+    const el = $(id);
+    el.classList.remove("on");
+    el.hidden = true;
+    overlayOpen = false;
+    if (id === "breath") stopBreath();
+    bump();
+  }
+
+  function startBreath() {
+    stopBreath();
+    const t0 = performance.now();
+    const tick = now => {
+      if (!overlayOpen || $("breath").hidden) return;
+      const p = ((now - t0) % 10000) / 10000;
+      blabel.textContent = p < 0.4 ? "Udah" : "Izdah";
+      breathTimer = requestAnimationFrame(tick);
+    };
+    if (reduce) { blabel.textContent = "Udah / Izdah"; return; }
+    breathTimer = requestAnimationFrame(tick);
+  }
+  function stopBreath() {
+    if (breathTimer) cancelAnimationFrame(breathTimer);
+    breathTimer = null;
+  }
+
+  function showDream(fresh) {
+    const i = pick(MASTA, lastDream);
+    lastDream = i;
+    dtext.classList.remove("show");
+    void dtext.offsetWidth;
+    dtext.textContent = MASTA[i];
+    requestAnimationFrame(() => dtext.classList.add("show"));
+  }
+
+  $("enter").addEventListener("click", () => {
+    intro.style.display = "none";
+    app.classList.add("on");
+    placeDust();
+    placeTapStars();
+    renderThanksStars();
+    bump();
+  });
+
+  document.getElementById("dock").addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    openOverlay(b.getAttribute("data-open"));
+  });
+  document.querySelectorAll("[data-close]").forEach(b => {
+    b.addEventListener("click", () => closeOverlay(b.getAttribute("data-close")));
+  });
+  $("dream-next").addEventListener("click", () => showDream(false));
+  $("tfront").addEventListener("click", () => tcard.classList.add("flip"));
+  $("thanks-form").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const t = tinput.value.trim();
+    if (!t) { tinput.focus(); return; }
+    const arr = loadThanks();
+    arr.push({ t, x: 0.18 + Math.random() * 0.64, y: 0.22 + Math.random() * 0.48 });
+    saveThanks(arr);
+    renderThanksStars();
+    $("thanks-form").style.display = "none";
+    tnote.style.display = "block";
+  });
+
+  document.addEventListener("pointerdown", ev => {
+    if (intro.style.display === "none" && !overlayOpen) {
+      if (dimmed) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        bump();
+        return;
+      }
+      bump();
+    }
+  }, true);
+
+  function drawConstel(c) {
+    const W = innerWidth, H = innerHeight;
+    lines.innerHTML = "";
+    constelStars.innerHTML = "";
+    const pts = c.p.map(p => [p[0] * W, p[1] * H * 0.62 + H * 0.12]);
+    c.l.forEach(pair => {
+      const a = pts[pair[0]], b = pts[pair[1]];
+      const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      ln.setAttribute("x1", a[0]); ln.setAttribute("y1", a[1]);
+      ln.setAttribute("x2", b[0]); ln.setAttribute("y2", b[1]);
+      lines.appendChild(ln);
+    });
+    pts.forEach(p => {
+      const el = document.createElement("div");
+      el.className = "star";
+      el.style.left = p[0] + "px";
+      el.style.top = p[1] + "px";
+      el.style.pointerEvents = "none";
+      el.innerHTML = STAR_SVG;
+      constelStars.appendChild(el);
+    });
+  }
+  addEventListener("resize", () => {
+    if (constel.classList.contains("show") && lastCon >= 0) {
+      drawConstel(CONS[lastCon]);
+      lines.classList.add("shown");
+    }
+  });
+
+  if ("serviceWorker" in navigator) {
+    addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+  }
+})();
+</script>
+</body>
+</html>
